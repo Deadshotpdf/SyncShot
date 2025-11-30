@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>SyncShot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      :root {
+        --bg: #050816;
+        --bg-soft: #020617;
+        --accent: #22c55e;
+        --accent-2: #38bdf8;
+        --text-main: #e5e7eb;
+        --text-muted: #9ca3af;
+        --danger: #f97373;
+        --radius-xl: 20px;
+        --radius-full: 999px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        background: radial-gradient(circle at top, #111827 0, #020617 55%);
+        color: var(--text-main);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 1100px;
+        background: radial-gradient(circle at top left, #020617, #020617 65%);
+        border-radius: 26px;
+        padding: 22px 24px 26px;
+        border: 1px solid rgba(148, 163, 184, 0.12);
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.8);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .glow {
+        position: absolute;
+        inset: -40%;
+        background: radial-gradient(
+          circle at 5% 0%,
+          rgba(56, 189, 248, 0.14),
+          transparent 55%
+        );
+        opacity: 0.9;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .app-inner {
+        position: relative;
+        z-index: 1;
+      }
+
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+        gap: 12px;
+      }
+
+      .logo-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .logo-mark {
+        width: 34px;
+        height: 34px;
+        border-radius: 14px;
+        background: radial-gradient(circle at 30% 0%, #4ade80 0, #16a34a 40%, #064e3b 90%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 10px 25px rgba(22, 163, 74, 0.55);
+      }
+
+      .logo-mark::after {
+        content: "";
+        width: 18px;
+        height: 12px;
+        border-radius: 4px;
+        border: 2px solid white;
+        border-left-width: 5px;
+        box-shadow: inset -2px 0 0 rgba(15, 23, 42, 0.9);
+      }
+
+      .logo-title-block {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .logo-text-main {
+        font-size: 1.15rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .logo-text-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .tag-pill {
+        padding: 6px 11px;
+        border-radius: var(--radius-full);
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        font-size: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+      }
+
+      .dot-live {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        box-shadow: 0 0 0 5px rgba(34, 197, 94, 0.3);
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.9fr);
+        gap: 18px;
+      }
+
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      .player-card {
+        background: radial-gradient(circle at top left, #111827, #020617 58%);
+        border-radius: var(--radius-xl);
+        border: 1px solid rgba(31, 41, 55, 0.9);
+        padding: 14px 14px 15px;
+        box-shadow: 0 10px 35px rgba(15, 23, 42, 0.8);
+      }
+
+      .player-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 8px;
+        gap: 12px;
+      }
+
+      .player-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #e5e7eb;
+      }
+
+      .status-pill {
+        padding: 4px 9px;
+        border-radius: var(--radius-full);
+        background: rgba(22, 163, 74, 0.12);
+        color: var(--accent);
+        font-size: 0.75rem;
+        border: 1px solid rgba(34, 197, 94, 0.45);
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 999px;
+        background: var(--accent);
+      }
+
+      #status {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+      }
+
+      #status.status-ok {
+        color: var(--accent);
+      }
+
+      #status.status-error {
+        color: var(--danger);
+      }
+
+      .player-shell {
+        background: radial-gradient(circle at top, #020617, #020617 70%);
+        border-radius: 18px;
+        border: 1px solid rgba(15, 23, 42, 0.95);
+        overflow: hidden;
+        position: relative;
+      }
+
+      .video-wrap {
+        position: relative;
+        background: black;
+      }
+
+      video {
+        width: 100%;
+        display: block;
+        outline: none;
+        background-color: black;
+      }
+
+      .control-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px 12px 10px;
+        background: linear-gradient(
+          to top,
+          rgba(15, 23, 42, 0.95),
+          rgba(15, 23, 42, 0.9),
+          rgba(15, 23, 42, 0.82)
+        );
+        backdrop-filter: blur(12px);
+      }
+
+      .progress-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .time-label {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        min-width: 60px;
+      }
+
+      .time-label.end {
+        text-align: right;
+        min-width: 60px;
+      }
+
+      .progress-track {
+        flex: 1;
+      }
+
+      .progress-track input[type="range"],
+      .controls-row input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        background: transparent;
+      }
+
+      .progress-track input[type="range"]::-webkit-slider-runnable-track {
+        height: 5px;
+        border-radius: 999px;
+        background: linear-gradient(to right, #22c55e, #38bdf8);
+      }
+
+      .progress-track input[type="range"]::-moz-range-track {
+        height: 5px;
+        border-radius: 999px;
+        background: linear-gradient(to right, #22c55e, #38bdf8);
+      }
+
+      .progress-track input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: white;
+        border: 2px solid #22c55e;
+        margin-top: -4.5px;
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+      }
+
+      .progress-track input[type="range"]::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: white;
+        border: 2px solid #22c55e;
+        box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+      }
+
+      .controls-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .left-controls,
+      .right-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        background: radial-gradient(circle at top left, #1e293b, #020617);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.9rem;
+        color: #e5e7eb;
+        cursor: pointer;
+        transition: transform 0.08s ease, box-shadow 0.08s ease,
+          background 0.08s ease;
+      }
+
+      .btn-icon.main {
+        width: 34px;
+        height: 34px;
+        border: none;
+        background: radial-gradient(circle at 30% 0%, #22c55e, #15803d);
+        box-shadow: 0 10px 25px rgba(34, 197, 94, 0.55);
+      }
+
+      .btn-icon:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.8);
+      }
+
+      .volume-slider {
+        width: 88px;
+      }
+
+      .volume-slider input[type="range"]::-webkit-slider-runnable-track,
+      .volume-slider input[type="range"]::-moz-range-track {
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.7);
+      }
+
+      .volume-slider input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: white;
+        border: 2px solid #38bdf8;
+        margin-top: -3px;
+      }
+
+      .volume-slider input[type="range"]::-moz-range-thumb {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: white;
+        border: 2px solid #38bdf8;
+      }
+
+      .side-card {
+        background: rgba(15, 23, 42, 0.92);
+        border-radius: var(--radius-xl);
+        border: 1px solid rgba(31, 41, 55, 0.9);
+        padding: 14px 15px 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .side-title {
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: #e5e7eb;
+      }
+
+      .field-label {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+      }
+
+      .file-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn-file {
+        position: relative;
+        overflow: hidden;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 7px 13px;
+        border-radius: var(--radius-full);
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        background: radial-gradient(circle at top left, #1e293b, #020617);
+        font-size: 0.78rem;
+        color: #e5e7eb;
+        cursor: pointer;
+        gap: 6px;
+      }
+
+      .btn-file span.icon {
+        font-size: 1rem;
+        opacity: 0.9;
+      }
+
+      .btn-file input[type="file"] {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+
+      .file-name {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        max-width: 210px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .hint {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        line-height: 1.3;
+      }
+
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 2px;
+      }
+
+      .chip {
+        padding: 3px 8px;
+        border-radius: var(--radius-full);
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      footer {
+        margin-top: 12px;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        opacity: 0.85;
+      }
+
+      @media (max-width: 600px) {
+        .app-shell {
+          padding: 16px 14px 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <div class="glow"></div>
+      <div class="app-inner">
+        <header>
+          <div class="logo-wrap">
+            <div class="logo-mark"></div>
+            <div class="logo-title-block">
+              <span class="logo-text-main">SyncShot</span>
+              <span class="logo-text-sub">Watch together. Stay in frame.</span>
+            </div>
+          </div>
+          <div class="tag-pill">
+            <span class="dot-live"></span>
+            Realtime peer sync
+          </div>
+        </header>
+
+        <div class="layout">
+          <!-- LEFT: Player -->
+          <section class="player-card">
+            <div class="player-header-row">
+              <div class="player-title">Synced player</div>
+              <div class="status-pill">
+                <span class="status-dot"></span>
+                Live session
+              </div>
+            </div>
+            <div id="status">WebSocket: connecting…</div>
+
+            <div class="player-shell" id="playerShell">
+              <div class="video-wrap">
+                <video id="video"></video>
+              </div>
+              <div class="control-bar">
+                <div class="progress-row">
+                  <span class="time-label" id="currentTimeLabel">0:00</span>
+                  <div class="progress-track">
+                    <input
+                      type="range"
+                      id="progressBar"
+                      value="0"
+                      min="0"
+                      max="1000"
+                    />
+                  </div>
+                  <span class="time-label end" id="durationLabel">0:00</span>
+                </div>
+
+                <div class="controls-row">
+                  <div class="left-controls">
+                    <button
+                      class="btn-icon main"
+                      id="playPauseBtn"
+                      title="Play / Pause"
+                    >
+                      ▶
+                    </button>
+                  </div>
+
+                  <div class="right-controls">
+                    <div class="volume-slider">
+                      <input
+                        type="range"
+                        id="volumeSlider"
+                        min="0"
+                        max="100"
+                        value="80"
+                      />
+                    </div>
+                    <button
+                      class="btn-icon"
+                      id="fullscreenBtn"
+                      title="Fullscreen"
+                    >
+                      ⛶
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- RIGHT: Controls -->
+          <aside class="side-card">
+            <div class="side-title">Session setup</div>
+
+            <div>
+              <div class="field-label">Video file</div>
+              <div class="file-row">
+                <label class="btn-file">
+                  <span class="icon">🎞️</span>
+                  <span>Select video</span>
+                  <input type="file" id="fileInput" accept="video/*,.mkv" />
+                </label>
+                <span id="videoName" class="file-name">No file chosen</span>
+              </div>
+              <div class="hint">
+                Both you and your friend should choose the
+                <b>same video file</b> locally.
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label">Subtitles (SRT / VTT)</div>
+              <div class="file-row">
+                <label class="btn-file">
+                  <span class="icon">💬</span>
+                  <span>Attach subtitles</span>
+                  <input type="file" id="subInput" accept=".srt,.vtt" />
+                </label>
+                <span id="subName" class="file-name">Optional</span>
+              </div>
+              <div class="hint">
+                Extract subtitles once, then both of you load the
+                <b>same subtitle file</b> here.
+              </div>
+              <div class="chip-row">
+                <span class="chip">Local only – files are never uploaded</span>
+                <span class="chip">SRT is auto-converted to WebVTT</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <footer>
+          <span>Tip: open this page in two windows (one incognito) to test sync locally.</span>
+          <span>Powered by WebSockets · Built for friends who binge together.</span>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      const video = document.getElementById("video");
+      const statusEl = document.getElementById("status");
+      const fileInput = document.getElementById("fileInput");
+      const subInput = document.getElementById("subInput");
+      const videoNameEl = document.getElementById("videoName");
+      const subNameEl = document.getElementById("subName");
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const progressBar = document.getElementById("progressBar");
+      const currentTimeLabel = document.getElementById("currentTimeLabel");
+      const durationLabel = document.getElementById("durationLabel");
+      const volumeSlider = document.getElementById("volumeSlider");
+      const fullscreenBtn = document.getElementById("fullscreenBtn");
+      const playerShell = document.getElementById("playerShell");
+
+      // Auto WebSocket URL (works locally and when hosted)
+      const ws = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") + location.host
+      );
+      ws.binaryType = "arraybuffer";
+
+      let hasVideoLoaded = false;
+      let ignoreEvents = false;
+      let lastKnownTime = 0;
+      let currentTrackUrl = null;
+      let isDraggingProgress = false;
+
+      function formatTime(sec) {
+        if (!isFinite(sec)) return "0:00";
+        const s = Math.floor(sec % 60)
+          .toString()
+          .padStart(2, "0");
+        const m = Math.floor(sec / 60);
+        return `${m}:${s}`;
+      }
+
+      // --- WebSocket status ---
+      ws.addEventListener("open", () => {
+        statusEl.textContent = "WebSocket: connected ✅";
+        statusEl.classList.add("status-ok");
+        statusEl.classList.remove("status-error");
+      });
+
+      ws.addEventListener("close", () => {
+        statusEl.textContent = "WebSocket: disconnected ❌";
+        statusEl.classList.remove("status-ok");
+        statusEl.classList.add("status-error");
+      });
+
+      ws.addEventListener("error", () => {
+        statusEl.textContent = "WebSocket: error ⚠️";
+        statusEl.classList.remove("status-ok");
+        statusEl.classList.add("status-error");
+      });
+
+      // --- Load video ---
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        video.src = url;
+        hasVideoLoaded = true;
+        lastKnownTime = 0;
+        videoNameEl.textContent = file.name;
+      });
+
+      // --- Load subtitles ---
+      subInput.addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        subNameEl.textContent = file.name;
+
+        if (currentTrackUrl) {
+          URL.revokeObjectURL(currentTrackUrl);
+          currentTrackUrl = null;
+        }
+        [...video.querySelectorAll("track")].forEach((t) => t.remove());
+
+        let vttBlob;
+        if (file.name.toLowerCase().endsWith(".vtt")) {
+          vttBlob = file;
+        } else {
+          const srtText = await file.text();
+          const vttText = srtToVtt(srtText);
+          vttBlob = new Blob([vttText], { type: "text/vtt" });
+        }
+
+        const trackUrl = URL.createObjectURL(vttBlob);
+        currentTrackUrl = trackUrl;
+
+        const trackEl = document.createElement("track");
+        trackEl.kind = "subtitles";
+        trackEl.label = "Subtitles";
+        trackEl.srclang = "en";
+        trackEl.src = trackUrl;
+        trackEl.default = true;
+        video.appendChild(trackEl);
+
+        trackEl.addEventListener("load", () => {
+          if (trackEl.track) trackEl.track.mode = "showing";
+          for (let i = 0; i < video.textTracks.length; i++) {
+            video.textTracks[i].mode = "showing";
+          }
+        });
+      });
+
+      // SRT -> VTT converter
+      function srtToVtt(srt) {
+        let vtt = "WEBVTT\n\n";
+        vtt += srt
+          .replace(/\r+/g, "")
+          .split("\n")
+          .map((line) => {
+            if (
+              line.match(
+                /^\d{2}:\d{2}:\d{2},\d{3}\s-->\s\d{2}:\d{2}:\d{2},\d{3}/
+              )
+            ) {
+              // convert "00:00:01,000" -> "00:00:01.000"
+              return line.replace(/,/g, ".");
+            }
+            return line;
+          })
+          .join("\n");
+        return vtt;
+      }
+
+      // --- Custom controls ---
+      playPauseBtn.addEventListener("click", () => {
+        if (!hasVideoLoaded) return;
+        if (video.paused) video.play();
+        else video.pause();
+      });
+
+      video.addEventListener("play", () => {
+        playPauseBtn.textContent = "⏸";
+      });
+
+      video.addEventListener("pause", () => {
+        playPauseBtn.textContent = "▶";
+      });
+
+      video.addEventListener("loadedmetadata", () => {
+        durationLabel.textContent = formatTime(video.duration);
+        progressBar.value = 0;
+      });
+
+      video.addEventListener("timeupdate", () => {
+        if (!hasVideoLoaded || isDraggingProgress) return;
+        currentTimeLabel.textContent = formatTime(video.currentTime);
+        if (video.duration) {
+          const ratio = video.currentTime / video.duration;
+          progressBar.value = Math.floor(ratio * 1000);
+        }
+      });
+
+      // User is dragging slider: show preview time but don't seek yet
+      progressBar.addEventListener("input", () => {
+        if (!hasVideoLoaded) return;
+        isDraggingProgress = true;
+        if (video.duration) {
+          const ratio = progressBar.value / 1000;
+          const newTime = ratio * video.duration;
+          currentTimeLabel.textContent = formatTime(newTime);
+        }
+      });
+
+      // User released slider: seek locally + broadcast immediately
+      progressBar.addEventListener("change", () => {
+        if (!hasVideoLoaded || !video.duration) return;
+        const ratio = progressBar.value / 1000;
+        const newTime = ratio * video.duration;
+
+        video.currentTime = newTime;
+        isDraggingProgress = false;
+        lastKnownTime = newTime;
+
+        if (!ignoreEvents && ws.readyState === WebSocket.OPEN) {
+          send("seek", { t: newTime });
+        }
+      });
+
+      volumeSlider.addEventListener("input", () => {
+        video.volume = volumeSlider.value / 100;
+      });
+      video.volume = 0.8;
+
+      fullscreenBtn.addEventListener("click", () => {
+        if (!document.fullscreenElement) {
+          if (playerShell.requestFullscreen) {
+            playerShell.requestFullscreen();
+          }
+        } else {
+          if (document.exitFullscreen) {
+            document.exitFullscreen();
+          }
+        }
+      });
+
+      // --- Sync helpers ---
+      function send(event, data = {}) {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ event, ...data }));
+        }
+      }
+
+      // Local -> remote
+      video.addEventListener("play", () => {
+        if (!hasVideoLoaded || ignoreEvents) return;
+        send("play", { t: video.currentTime });
+      });
+
+      video.addEventListener("pause", () => {
+        if (!hasVideoLoaded || ignoreEvents) return;
+        send("pause", { t: video.currentTime });
+      });
+
+      // NOTE: we no longer send from 'seeked' to avoid delay & loops
+
+      // Remote -> local
+      ws.addEventListener("message", async (event) => {
+        let text;
+        if (typeof event.data === "string") text = event.data;
+        else if (event.data instanceof Blob) text = await event.data.text();
+        else text = new TextDecoder().decode(event.data);
+
+        const data = JSON.parse(text);
+        if (!hasVideoLoaded) return;
+
+        ignoreEvents = true;
+
+        if (typeof data.t === "number") {
+          video.currentTime = data.t;
+          lastKnownTime = data.t;
+        }
+
+        if (data.event === "play") {
+          video.play().catch(() => {});
+        } else if (data.event === "pause") {
+          video.pause();
+        }
+
+        setTimeout(() => {
+          ignoreEvents = false;
+        }, 150);
+      });
+    </script>
+  </body>
+</html>
