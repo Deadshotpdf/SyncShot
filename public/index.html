@@ -82,7 +82,12 @@
         width: 34px;
         height: 34px;
         border-radius: 14px;
-        background: radial-gradient(circle at 30% 0%, #4ade80 0, #16a34a 40%, #064e3b 90%);
+        background: radial-gradient(
+          circle at 30% 0%,
+          #4ade80 0,
+          #16a34a 40%,
+          #064e3b 90%
+        );
         display: flex;
         align-items: center;
         justify-content: center;
@@ -214,12 +219,16 @@
         border-radius: 18px;
         border: 1px solid rgba(15, 23, 42, 0.95);
         overflow: hidden;
-        position: relative;
+        position: relative;      /* for overlay controls */
+        display: flex;           /* center the video */
+        align-items: center;     /* vertical center */
+        justify-content: center; /* horizontal center */
       }
 
       .video-wrap {
         position: relative;
         background: black;
+        width: 100%;
       }
 
       video {
@@ -227,9 +236,38 @@
         display: block;
         outline: none;
         background-color: black;
+        /* natural aspect ratio – no explicit height/object-fit */
+      }
+
+      /* Controls wrapper for fullscreen hiding */
+      #controls {
+        transition: opacity 0.25s ease;
+      }
+
+      :fullscreen #controls,
+      :-webkit-full-screen #controls {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      :fullscreen #controls.show,
+      :-webkit-full-screen #controls.show {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Hide mouse cursor in fullscreen when class is set */
+      :fullscreen #playerShell.hide-cursor,
+      :-webkit-full-screen #playerShell.hide-cursor {
+        cursor: none;
       }
 
       .control-bar {
+        position: absolute; /* overlay on top of the video */
+        left: 0;
+        right: 0;
+        bottom: 0;
+
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -482,6 +520,79 @@
           padding: 16px 14px 18px;
         }
       }
+
+      /* Room + nickname inputs */
+      .text-input {
+        background: rgba(15, 23, 42, 0.9);
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        padding: 6px 10px;
+        color: var(--text-main);
+        outline: none;
+        font-size: 0.78rem;
+        min-width: 0;
+      }
+
+      .text-input::placeholder {
+        color: rgba(148, 163, 184, 0.7);
+      }
+
+      .room-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 4px;
+      }
+
+      .room-buttons {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .btn-pill {
+        border-radius: 999px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+        padding: 6px 10px;
+        background: radial-gradient(circle at top left, #1e293b, #020617);
+        color: var(--text-main);
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+
+      .btn-pill.primary {
+        border-color: rgba(34, 197, 94, 0.8);
+        background: radial-gradient(circle at top left, #22c55e, #15803d);
+      }
+
+      .participants {
+        margin-top: 6px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        max-height: 120px;
+        overflow-y: auto;
+      }
+
+      .participants ul {
+        list-style: none;
+        padding: 0;
+        margin: 4px 0 0;
+      }
+
+      .participants li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 2px;
+      }
+
+      .badge-self {
+        padding: 1px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(34, 197, 94, 0.8);
+        font-size: 0.65rem;
+        color: var(--accent);
+      }
     </style>
   </head>
   <body>
@@ -509,7 +620,7 @@
               <div class="player-title">Synced player</div>
               <div class="status-pill">
                 <span class="status-dot"></span>
-                Live session
+                <span id="roomIndicator">No room</span>
               </div>
             </div>
             <div id="status">WebSocket: connecting…</div>
@@ -518,7 +629,8 @@
               <div class="video-wrap">
                 <video id="video"></video>
               </div>
-              <div class="control-bar">
+
+              <div id="controls" class="control-bar">
                 <div class="progress-row">
                   <span class="time-label" id="currentTimeLabel">0:00</span>
                   <div class="progress-track">
@@ -567,10 +679,46 @@
             </div>
           </section>
 
-          <!-- RIGHT: Controls -->
+          <!-- RIGHT: Room + media -->
           <aside class="side-card">
-            <div class="side-title">Session setup</div>
+            <div class="side-title">Room & media</div>
 
+            <!-- Room section -->
+            <div>
+              <div class="field-label">Nickname & room</div>
+              <div class="room-row">
+                <input
+                  id="nameInput"
+                  class="text-input"
+                  placeholder="Your name"
+                  maxlength="24"
+                />
+                <input
+                  id="roomInput"
+                  class="text-input"
+                  placeholder="Room code (e.g. ABC123)"
+                  maxlength="12"
+                />
+              </div>
+              <div class="room-buttons">
+                <button class="btn-pill primary" id="createRoomBtn">
+                  Create room
+                </button>
+                <button class="btn-pill" id="joinRoomBtn">Join room</button>
+              </div>
+              <div class="hint" id="roomStatusHint">
+                Not in a room. Create one or join with a code.
+              </div>
+              <div class="participants">
+                <div>
+                  Room: <span id="roomCodeDisplay">—</span>
+                </div>
+                <div>Participants:</div>
+                <ul id="participantsList"></ul>
+              </div>
+            </div>
+
+            <!-- Video file -->
             <div>
               <div class="field-label">Video file</div>
               <div class="file-row">
@@ -582,11 +730,12 @@
                 <span id="videoName" class="file-name">No file chosen</span>
               </div>
               <div class="hint">
-                Both you and your friend should choose the
+                Everyone in the room should choose the
                 <b>same video file</b> locally.
               </div>
             </div>
 
+            <!-- Subtitles -->
             <div>
               <div class="field-label">Subtitles (SRT / VTT)</div>
               <div class="file-row">
@@ -598,7 +747,7 @@
                 <span id="subName" class="file-name">Optional</span>
               </div>
               <div class="hint">
-                Extract subtitles once, then both of you load the
+                Extract subtitles once, then everyone loads the
                 <b>same subtitle file</b> here.
               </div>
               <div class="chip-row">
@@ -610,258 +759,16 @@
         </div>
 
         <footer>
-          <span>Tip: open this page in two windows (one incognito) to test sync locally.</span>
+          <span
+            >Tip: open this page in two windows (one incognito) to test sync
+            locally.</span
+          >
           <span>Powered by WebSockets · Built for friends who binge together.</span>
         </footer>
       </div>
     </div>
 
-    <script>
-      const video = document.getElementById("video");
-      const statusEl = document.getElementById("status");
-      const fileInput = document.getElementById("fileInput");
-      const subInput = document.getElementById("subInput");
-      const videoNameEl = document.getElementById("videoName");
-      const subNameEl = document.getElementById("subName");
-      const playPauseBtn = document.getElementById("playPauseBtn");
-      const progressBar = document.getElementById("progressBar");
-      const currentTimeLabel = document.getElementById("currentTimeLabel");
-      const durationLabel = document.getElementById("durationLabel");
-      const volumeSlider = document.getElementById("volumeSlider");
-      const fullscreenBtn = document.getElementById("fullscreenBtn");
-      const playerShell = document.getElementById("playerShell");
-
-      // Auto WebSocket URL (works locally and when hosted)
-      const ws = new WebSocket(
-        (location.protocol === "https:" ? "wss://" : "ws://") + location.host
-      );
-      ws.binaryType = "arraybuffer";
-
-      let hasVideoLoaded = false;
-      let ignoreEvents = false;
-      let lastKnownTime = 0;
-      let currentTrackUrl = null;
-      let isDraggingProgress = false;
-
-      function formatTime(sec) {
-        if (!isFinite(sec)) return "0:00";
-        const s = Math.floor(sec % 60)
-          .toString()
-          .padStart(2, "0");
-        const m = Math.floor(sec / 60);
-        return `${m}:${s}`;
-      }
-
-      // --- WebSocket status ---
-      ws.addEventListener("open", () => {
-        statusEl.textContent = "WebSocket: connected ✅";
-        statusEl.classList.add("status-ok");
-        statusEl.classList.remove("status-error");
-      });
-
-      ws.addEventListener("close", () => {
-        statusEl.textContent = "WebSocket: disconnected ❌";
-        statusEl.classList.remove("status-ok");
-        statusEl.classList.add("status-error");
-      });
-
-      ws.addEventListener("error", () => {
-        statusEl.textContent = "WebSocket: error ⚠️";
-        statusEl.classList.remove("status-ok");
-        statusEl.classList.add("status-error");
-      });
-
-      // --- Load video ---
-      fileInput.addEventListener("change", (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const url = URL.createObjectURL(file);
-        video.src = url;
-        hasVideoLoaded = true;
-        lastKnownTime = 0;
-        videoNameEl.textContent = file.name;
-      });
-
-      // --- Load subtitles ---
-      subInput.addEventListener("change", async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        subNameEl.textContent = file.name;
-
-        if (currentTrackUrl) {
-          URL.revokeObjectURL(currentTrackUrl);
-          currentTrackUrl = null;
-        }
-        [...video.querySelectorAll("track")].forEach((t) => t.remove());
-
-        let vttBlob;
-        if (file.name.toLowerCase().endsWith(".vtt")) {
-          vttBlob = file;
-        } else {
-          const srtText = await file.text();
-          const vttText = srtToVtt(srtText);
-          vttBlob = new Blob([vttText], { type: "text/vtt" });
-        }
-
-        const trackUrl = URL.createObjectURL(vttBlob);
-        currentTrackUrl = trackUrl;
-
-        const trackEl = document.createElement("track");
-        trackEl.kind = "subtitles";
-        trackEl.label = "Subtitles";
-        trackEl.srclang = "en";
-        trackEl.src = trackUrl;
-        trackEl.default = true;
-        video.appendChild(trackEl);
-
-        trackEl.addEventListener("load", () => {
-          if (trackEl.track) trackEl.track.mode = "showing";
-          for (let i = 0; i < video.textTracks.length; i++) {
-            video.textTracks[i].mode = "showing";
-          }
-        });
-      });
-
-      // SRT -> VTT converter
-      function srtToVtt(srt) {
-        let vtt = "WEBVTT\n\n";
-        vtt += srt
-          .replace(/\r+/g, "")
-          .split("\n")
-          .map((line) => {
-            if (
-              line.match(
-                /^\d{2}:\d{2}:\d{2},\d{3}\s-->\s\d{2}:\d{2}:\d{2},\d{3}/
-              )
-            ) {
-              // convert "00:00:01,000" -> "00:00:01.000"
-              return line.replace(/,/g, ".");
-            }
-            return line;
-          })
-          .join("\n");
-        return vtt;
-      }
-
-      // --- Custom controls ---
-      playPauseBtn.addEventListener("click", () => {
-        if (!hasVideoLoaded) return;
-        if (video.paused) video.play();
-        else video.pause();
-      });
-
-      video.addEventListener("play", () => {
-        playPauseBtn.textContent = "⏸";
-      });
-
-      video.addEventListener("pause", () => {
-        playPauseBtn.textContent = "▶";
-      });
-
-      video.addEventListener("loadedmetadata", () => {
-        durationLabel.textContent = formatTime(video.duration);
-        progressBar.value = 0;
-      });
-
-      video.addEventListener("timeupdate", () => {
-        if (!hasVideoLoaded || isDraggingProgress) return;
-        currentTimeLabel.textContent = formatTime(video.currentTime);
-        if (video.duration) {
-          const ratio = video.currentTime / video.duration;
-          progressBar.value = Math.floor(ratio * 1000);
-        }
-      });
-
-      // User is dragging slider: show preview time but don't seek yet
-      progressBar.addEventListener("input", () => {
-        if (!hasVideoLoaded) return;
-        isDraggingProgress = true;
-        if (video.duration) {
-          const ratio = progressBar.value / 1000;
-          const newTime = ratio * video.duration;
-          currentTimeLabel.textContent = formatTime(newTime);
-        }
-      });
-
-      // User released slider: seek locally + broadcast immediately
-      progressBar.addEventListener("change", () => {
-        if (!hasVideoLoaded || !video.duration) return;
-        const ratio = progressBar.value / 1000;
-        const newTime = ratio * video.duration;
-
-        video.currentTime = newTime;
-        isDraggingProgress = false;
-        lastKnownTime = newTime;
-
-        if (!ignoreEvents && ws.readyState === WebSocket.OPEN) {
-          send("seek", { t: newTime });
-        }
-      });
-
-      volumeSlider.addEventListener("input", () => {
-        video.volume = volumeSlider.value / 100;
-      });
-      video.volume = 0.8;
-
-      fullscreenBtn.addEventListener("click", () => {
-        if (!document.fullscreenElement) {
-          if (playerShell.requestFullscreen) {
-            playerShell.requestFullscreen();
-          }
-        } else {
-          if (document.exitFullscreen) {
-            document.exitFullscreen();
-          }
-        }
-      });
-
-      // --- Sync helpers ---
-      function send(event, data = {}) {
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ event, ...data }));
-        }
-      }
-
-      // Local -> remote
-      video.addEventListener("play", () => {
-        if (!hasVideoLoaded || ignoreEvents) return;
-        send("play", { t: video.currentTime });
-      });
-
-      video.addEventListener("pause", () => {
-        if (!hasVideoLoaded || ignoreEvents) return;
-        send("pause", { t: video.currentTime });
-      });
-
-      // NOTE: we no longer send from 'seeked' to avoid delay & loops
-
-      // Remote -> local
-      ws.addEventListener("message", async (event) => {
-        let text;
-        if (typeof event.data === "string") text = event.data;
-        else if (event.data instanceof Blob) text = await event.data.text();
-        else text = new TextDecoder().decode(event.data);
-
-        const data = JSON.parse(text);
-        if (!hasVideoLoaded) return;
-
-        ignoreEvents = true;
-
-        if (typeof data.t === "number") {
-          video.currentTime = data.t;
-          lastKnownTime = data.t;
-        }
-
-        if (data.event === "play") {
-          video.play().catch(() => {});
-        } else if (data.event === "pause") {
-          video.pause();
-        }
-
-        setTimeout(() => {
-          ignoreEvents = false;
-        }, 150);
-      });
-    </script>
+    <!-- external JS so HTML stays small -->
+    <script src="client.js"></script>
   </body>
 </html>
